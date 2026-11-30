@@ -1,5 +1,5 @@
 {
-  "maxMusicTracks": 4,
+  "maxMusicTracks": 5,
   "allowMp4InPictures": true,
   "cachePreviousProductions": false,
   "autoPurgeProductionCache": true,

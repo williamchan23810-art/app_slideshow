@@ -136,7 +136,7 @@
         </button>
         <input type="file" id="image-loader" multiple accept="image/*,video/mp4,.mp4" class="hidden" />
 
-        <!-- Step 3: Music (Dropdown select + Up to 4 Track slots) -->
+        <!-- Step 3: Music (Dropdown select + Up to 5 Track slots) -->
         <div id="step-3-container" class="flex flex-col justify-center p-2 rounded border border-blue-500 bg-zinc-950/60 text-left transition-all duration-300">
           <select id="music-select" disabled class="w-full bg-transparent text-sm step-inactive focus:outline-none cursor-pointer">
             <option value="none" selected>3. Music (No Music) 🎵</option>
@@ -144,7 +144,7 @@
           </select>
           <input type="file" id="audio-loader" multiple accept="audio/*,video/mp4,.mp4,.m4a" class="hidden" />
           
-          <!-- Loaded Music Status & Remove Buttons (Up to 4 Tracks) -->
+          <!-- Loaded Music Status & Remove Buttons (Up to 5 Tracks) -->
           <div id="music-status-container" class="hidden flex-col gap-1 mt-1.5 select-none">
             <!-- Track 1 Item -->
             <div id="track-1-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
@@ -177,6 +177,14 @@
                 <span id="track-4-name" class="text-emerald-400 font-semibold truncate"></span>
               </div>
               <button type="button" id="btn-remove-track-4" title="Remove Track 4" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
+            </div>
+            <!-- Track 5 Item -->
+            <div id="track-5-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
+              <div class="flex items-center gap-1.5 truncate max-w-[190px]">
+                <span class="text-zinc-400 font-mono text-[10px] shrink-0">5.</span>
+                <span id="track-5-name" class="text-emerald-400 font-semibold truncate"></span>
+              </div>
+              <button type="button" id="btn-remove-track-5" title="Remove Track 5" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
             </div>
           </div>
         </div>
@@ -265,9 +273,9 @@
 
   <!-- ================= JAVASCRIPT LOGIC ================= -->
   <script>
-    // Application Configuration (Zero-Cache for Previous Productions, 4 Music Tracks, MP4 Support)
+    // Application Configuration (Zero-Cache for Previous Productions, 5 Music Tracks, MP4 Support)
     const APP_CONFIG = {
-      maxMusicTracks: 4,
+      maxMusicTracks: 5,
       allowMp4InPictures: true,
       cachePreviousProductions: false,
       autoPurgeProductionCache: true,
@@ -288,18 +296,21 @@
     const track2Item = document.getElementById('track-2-item');
     const track3Item = document.getElementById('track-3-item');
     const track4Item = document.getElementById('track-4-item');
+    const track5Item = document.getElementById('track-5-item');
     const track1Name = document.getElementById('track-1-name');
     const track2Name = document.getElementById('track-2-name');
     const track3Name = document.getElementById('track-3-name');
     const track4Name = document.getElementById('track-4-name');
+    const track5Name = document.getElementById('track-5-name');
     const btnRemoveTrack1 = document.getElementById('btn-remove-track-1');
     const btnRemoveTrack2 = document.getElementById('btn-remove-track-2');
     const btnRemoveTrack3 = document.getElementById('btn-remove-track-3');
     const btnRemoveTrack4 = document.getElementById('btn-remove-track-4');
+    const btnRemoveTrack5 = document.getElementById('btn-remove-track-5');
 
-    const trackItems = [track1Item, track2Item, track3Item, track4Item];
-    const trackNames = [track1Name, track2Name, track3Name, track4Name];
-    const btnRemoveTracks = [btnRemoveTrack1, btnRemoveTrack2, btnRemoveTrack3, btnRemoveTrack4];
+    const trackItems = [track1Item, track2Item, track3Item, track4Item, track5Item];
+    const trackNames = [track1Name, track2Name, track3Name, track4Name, track5Name];
+    const btnRemoveTracks = [btnRemoveTrack1, btnRemoveTrack2, btnRemoveTrack3, btnRemoveTrack4, btnRemoveTrack5];
 
     const canvas = document.getElementById('slideshow-canvas');
     const ctx = canvas.getContext('2d');
@@ -351,12 +362,74 @@
     let endScreenLoaded = false;
     const originalEmptyStateHTML = emptyState.innerHTML;
 
-    // Preload end screen artwork
+    // Animated MP4 End Card (replaces static endscreen.jpg; adapts seamlessly to Landscape 4:3 & Portrait 9:16)
+    const END_CARD_VIDEO_SRC = 'wh3EndCard.mp4';
+    const endScreenVideo = document.createElement('video');
+    endScreenVideo.preload = 'auto';
+    endScreenVideo.muted = true; // Muted during preload; unmuted during End Card playback
+    endScreenVideo.playsInline = true;
+    endScreenVideo.setAttribute('playsinline', '');
+    endScreenVideo.setAttribute('webkit-playsinline', '');
+
+    let endScreenVideoLoaded = false;
+    let endScreenVideoError = false;
+    let endScreenTopStrip = null;
+    let endScreenBottomStrip = null;
+
+    function captureEndCardEdgeStrips() {
+      if (endScreenTopStrip && endScreenBottomStrip) return;
+      const vw = endScreenVideo.videoWidth;
+      const vh = endScreenVideo.videoHeight;
+      if (!vw || !vh || endScreenVideo.readyState < 2) return;
+      // Only capture from the clean opening backdrop (< 0.35s) before letters/flares appear
+      if (endScreenVideo.currentTime > 0.35) return;
+      try {
+        const inset = 2;
+        const topC = document.createElement('canvas');
+        topC.width = vw;
+        topC.height = 1;
+        topC.getContext('2d').drawImage(endScreenVideo, 0, inset, vw, 1, 0, 0, vw, 1);
+
+        const botC = document.createElement('canvas');
+        botC.width = vw;
+        botC.height = 1;
+        botC.getContext('2d').drawImage(endScreenVideo, 0, Math.max(0, vh - inset - 1), vw, 1, 0, 0, vw, 1);
+
+        endScreenTopStrip = topC;
+        endScreenBottomStrip = botC;
+      } catch (e) {
+        // Fallback to live edge strips if offscreen capture is unavailable
+      }
+    }
+
+    endScreenVideo.addEventListener('loadedmetadata', () => {
+      try {
+        if (endScreenVideo.currentTime < 0.001) {
+          endScreenVideo.currentTime = 0.001;
+        }
+      } catch (e) {}
+    });
+    endScreenVideo.addEventListener('loadeddata', () => {
+      endScreenVideoLoaded = true;
+      endScreenVideoError = false;
+      captureEndCardEdgeStrips();
+    });
+    endScreenVideo.addEventListener('seeked', () => {
+      captureEndCardEdgeStrips();
+    });
+    endScreenVideo.addEventListener('error', () => {
+      endScreenVideoError = true;
+      endScreenVideoLoaded = false;
+    });
+    endScreenVideo.src = END_CARD_VIDEO_SRC;
+    endScreenVideo.load();
+
+    // Silent fallback static image (only used if wh3EndCard.mp4 fails to load)
     endScreenImage.onload = () => { endScreenLoaded = true; };
     endScreenImage.onerror = () => { endScreenLoaded = false; };
     endScreenImage.src = 'endscreen.jpg';
 
-    // Background Audio Variables (Supports up to 4 tracks with continuous sequential looping)
+    // Background Audio Variables (Supports up to 5 tracks with continuous sequential looping)
     let musicTracks = []; // Array of { file: File, url: string, name: string }
     let isAddingSecondTrack = false;
     let currentTrackIndex = 0; // 0 .. musicTracks.length - 1
@@ -370,13 +443,16 @@
     const bgAudio2 = bgAudios[1];
     const bgAudio3 = bgAudios[2];
     const bgAudio4 = bgAudios[3];
+    const bgAudio5 = bgAudios[4];
 
     let bgAudioCtx = null;
-    let bgAudioSources = [null, null, null, null];
+    let bgAudioSources = Array(MAX_MUSIC_TRACKS).fill(null);
     let bgAudioDest = null;
     let masterGainNode = null;
+    let musicGainNode = null;
+    let endCardGainNode = null;
 
-    // Continuous looping logic across 1 to 4 tracks: Track 1 -> Track 2 -> ... -> Track N -> Track 1
+    // Continuous looping logic across 1 to 5 tracks: Track 1 -> Track 2 -> ... -> Track N -> Track 1
     bgAudios.forEach((audioEl, idx) => {
       audioEl.onended = () => {
         if (!isPlaying || musicTracks.length === 0) return;
@@ -401,9 +477,16 @@
     let isSavingRequested = false;
 
     // Timing constants
-    const FRAME_DURATION = 4000;     // 4 seconds per image slide
-    const TRANSITION_DURATION = 800; // 0.8 seconds cross-dissolve overlap
-    const END_SLIDE_DURATION = 4000; // 4 seconds showing the logo
+    const FRAME_DURATION = 4000;            // 4 seconds per image slide
+    const TRANSITION_DURATION = 800;        // 0.8 seconds cross-dissolve overlap
+    const DEFAULT_END_SLIDE_DURATION = 10027; // Natural duration of wh3EndCard.mp4 (~10.03s)
+
+    function getEndSlideDuration() {
+      if (!endScreenVideoError && endScreenVideo && Number.isFinite(endScreenVideo.duration) && endScreenVideo.duration > 0) {
+        return Math.round(endScreenVideo.duration * 1000);
+      }
+      return DEFAULT_END_SLIDE_DURATION;
+    }
 
     // Purge any browser or local server cache from previous productions
     function purgePreviousProductionCache() {
@@ -546,13 +629,21 @@
           bgAudioDest = bgAudioCtx.createMediaStreamDestination();
           masterGainNode = bgAudioCtx.createGain();
           masterGainNode.gain.value = 1.0;
+
+          musicGainNode = bgAudioCtx.createGain();
+          musicGainNode.gain.value = 1.0;
+          musicGainNode.connect(masterGainNode);
+
+          endCardGainNode = bgAudioCtx.createGain();
+          endCardGainNode.gain.value = 1.0;
+          endCardGainNode.connect(masterGainNode);
           
           masterGainNode.connect(bgAudioCtx.destination);
           masterGainNode.connect(bgAudioDest);
 
           bgAudios.forEach((audioEl, idx) => {
             bgAudioSources[idx] = bgAudioCtx.createMediaElementSource(audioEl);
-            bgAudioSources[idx].connect(masterGainNode);
+            bgAudioSources[idx].connect(musicGainNode);
           });
         } catch (e) {
           console.error("Web Audio Context initialization failed:", e);
@@ -560,6 +651,15 @@
       }
       if (bgAudioCtx && bgAudioCtx.state === 'suspended') {
         bgAudioCtx.resume();
+      }
+
+      // Connect End Card video audio to Web Audio graph so its chimes/sparkles play & record cleanly
+      if (endScreenVideo && !endScreenVideo._audioSourceConnected && bgAudioCtx && endCardGainNode) {
+        try {
+          const endCardSource = bgAudioCtx.createMediaElementSource(endScreenVideo);
+          endCardSource.connect(endCardGainNode);
+          endScreenVideo._audioSourceConnected = true;
+        } catch (e) {}
       }
 
       // Connect any loaded MP4 video elements to the Web Audio graph so their audio can be recorded when no bg music is active
@@ -592,7 +692,7 @@
       }
     }
 
-    // Custom local audio files upload handler (supports up to 4 tracks)
+    // Custom local audio files upload handler (supports up to 5 tracks)
     function handleCustomAudioUpload(event) {
       const files = Array.from(event.target.files);
       if (files.length === 0) {
@@ -601,7 +701,7 @@
       }
 
       if (isAddingSecondTrack) {
-        // Append selected tracks up to MAX_MUSIC_TRACKS (4)
+        // Append selected tracks up to MAX_MUSIC_TRACKS (5)
         const remainingSlots = Math.max(0, MAX_MUSIC_TRACKS - musicTracks.length);
         const filesToAppend = files.slice(0, remainingSlots);
         filesToAppend.forEach(file => {
@@ -609,7 +709,7 @@
           musicTracks.push({ file: file, url: url, name: file.name });
         });
       } else {
-        // Replace current tracks with up to MAX_MUSIC_TRACKS (4) selected files
+        // Replace current tracks with up to MAX_MUSIC_TRACKS (5) selected files
         musicTracks.forEach(t => URL.revokeObjectURL(t.url));
         musicTracks = [];
         const filesToAdd = files.slice(0, MAX_MUSIC_TRACKS);
@@ -705,7 +805,7 @@
           }
         });
 
-        const ordinals = ['1st', '2nd', '3rd', '4th'];
+        const ordinals = ['1st', '2nd', '3rd', '4th', '5th'];
         const loopDesc = count === 1 ? '1 Track: Loop' : `${count} Tracks: Loop 1-${count}`;
         const addMoreOption = count < MAX_MUSIC_TRACKS
           ? `<option value="add-more">➕ Add ${ordinals[count]} Music Track... 📂</option>`
@@ -781,16 +881,20 @@
         }
       };
 
-      if (!endScreenImage.complete) {
+      if (!endScreenVideoLoaded && !endScreenVideoError && endScreenVideo.readyState < 2) {
         totalToLoad++;
-        endScreenImage.onload = () => {
-          endScreenLoaded = true;
+        let endCardDone = false;
+        const finishEndCardWait = () => {
+          if (endCardDone) return;
+          endCardDone = true;
+          clearTimeout(endCardSafetyTimeout);
+          endScreenVideo.removeEventListener('loadeddata', finishEndCardWait);
+          endScreenVideo.removeEventListener('error', finishEndCardWait);
           checkAllLoaded();
         };
-        endScreenImage.onerror = () => {
-          endScreenLoaded = false;
-          checkAllLoaded();
-        };
+        const endCardSafetyTimeout = setTimeout(finishEndCardWait, 4000);
+        endScreenVideo.addEventListener('loadeddata', finishEndCardWait, { once: true });
+        endScreenVideo.addEventListener('error', finishEndCardWait, { once: true });
       }
 
       files.forEach((file, idx) => {
@@ -919,6 +1023,13 @@
               try { media.currentTime = 0; } catch (e) {}
             }
           });
+          if (endScreenVideo) {
+            try {
+              endScreenVideo.pause();
+              endScreenVideo.muted = true;
+              endScreenVideo.currentTime = 0;
+            } catch (e) {}
+          }
           currentTrackIndex = 0;
           startSlideshow();
         }
@@ -927,6 +1038,20 @@
 
     function startSlideshow() {
       if (loadedImages.length === 0) return;
+
+      // If previous playback finished, restart cleanly from 0 (e.g., after switching Landscape <-> Portrait)
+      const totalDurationNow = getTotalMediaDuration() + getEndSlideDuration();
+      if (slideshowTime >= totalDurationNow) {
+        slideshowTime = 0;
+        lastTimestamp = 0;
+        bgAudios.forEach(a => { a.currentTime = 0; });
+        loadedImages.forEach(media => {
+          if (media && media._isVideoSlide) {
+            try { media.currentTime = 0; } catch (e) {}
+          }
+        });
+        currentTrackIndex = 0;
+      }
       
       initAudioContext();
       updateVideoSlidesMuteState();
@@ -970,13 +1095,25 @@
           mimeType = 'video/webm';
         }
 
+        // Reset End Card video & audio gain levels at the start of playback/recording
+        if (endScreenVideo) {
+          try {
+            endScreenVideo.pause();
+            endScreenVideo.muted = true;
+            endScreenVideo.currentTime = 0.001;
+          } catch (e) {}
+        }
+        if (masterGainNode) masterGainNode.gain.value = 1.0;
+        if (musicGainNode) musicGainNode.gain.value = 1.0;
+        if (endCardGainNode) endCardGainNode.gain.value = 1.0;
+        bgAudios.forEach(a => { a.volume = 1.0; });
+
         const canvasStream = canvas.captureStream(30); // Capture canvas at 30 FPS
         const videoTrack = canvasStream.getVideoTracks()[0];
         let combinedStream = canvasStream;
 
-        // Mix background audio (or MP4 video audio) into the recording stream if active
-        const hasVideoSlides = loadedImages.some(m => m && m._isVideoSlide);
-        if ((musicTracks.length > 0 || hasVideoSlides) && bgAudioDest) {
+        // Always mix Web Audio destination (background music, MP4 video slides, and End Card MP4 audio) into the recording stream
+        if (bgAudioDest) {
           const audioTrack = bgAudioDest.stream.getAudioTracks()[0];
           if (audioTrack) {
             combinedStream = new MediaStream([videoTrack, audioTrack]);
@@ -1070,7 +1207,7 @@
       btnPlayPause.classList.remove('opacity-40');
       btnPlayPause.classList.add('opacity-100');
 
-      if (musicTracks.length > 0) {
+      if (musicTracks.length > 0 && slideshowTime < (getTotalMediaDuration() + 1500)) {
         const activeAudio = bgAudios[currentTrackIndex] || bgAudios[0];
         if (activeAudio) {
           activeAudio.play().catch(e => console.warn(`Audio ${currentTrackIndex + 1} play blocked by browser:`, e));
@@ -1099,6 +1236,9 @@
           media.pause();
         }
       });
+      if (endScreenVideo && !endScreenVideo.paused) {
+        endScreenVideo.pause();
+      }
 
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.pause();
@@ -1140,6 +1280,15 @@
       imagesList = [];
       loadedImages = [];
 
+      // Reset End Card video state (keep preloaded source intact)
+      if (endScreenVideo) {
+        try {
+          endScreenVideo.pause();
+          endScreenVideo.muted = true;
+          endScreenVideo.currentTime = 0.001;
+        } catch (e) {}
+      }
+
       // Reset audio states
       bgAudios.forEach(a => {
         a.pause();
@@ -1148,6 +1297,8 @@
       });
       currentTrackIndex = 0;
       if (masterGainNode) masterGainNode.gain.value = 1.0;
+      if (musicGainNode) musicGainNode.gain.value = 1.0;
+      if (endCardGainNode) endCardGainNode.gain.value = 1.0;
 
       // Revoke and clear recorded video states & chunks (zero cache for previous productions)
       recordedChunks = [];
@@ -1289,17 +1440,27 @@
       drawFrame(slideshowTime);
 
       const totalImageTime = getTotalMediaDuration();
-      const totalDuration = totalImageTime + END_SLIDE_DURATION;
+      const endSlideDuration = getEndSlideDuration();
+      const totalDuration = totalImageTime + endSlideDuration;
 
-      // Handle music fade-out in the last 2 seconds of the end screen
+      // Smoothly fade out background music as the animated End Card begins so its chimes/sparkles play cleanly
       if (isPlaying && musicTracks.length > 0) {
-        const timeLeft = totalDuration - slideshowTime;
-        if (timeLeft <= 2000) {
-          const vol = Math.max(0, timeLeft / 2000);
-          if (masterGainNode) masterGainNode.gain.value = vol;
+        const fadeStart = Math.max(0, totalImageTime - 500);
+        const fadeEnd = totalImageTime + 1500;
+        const fadeSpan = Math.max(1, fadeEnd - fadeStart);
+
+        if (slideshowTime >= fadeEnd) {
+          if (musicGainNode) musicGainNode.gain.value = 0;
+          bgAudios.forEach(a => {
+            a.volume = 0;
+            if (!a.paused) a.pause();
+          });
+        } else if (slideshowTime >= fadeStart) {
+          const vol = Math.max(0, 1 - (slideshowTime - fadeStart) / fadeSpan);
+          if (musicGainNode) musicGainNode.gain.value = vol;
           bgAudios.forEach(a => { a.volume = vol; });
         } else {
-          if (masterGainNode) masterGainNode.gain.value = 1.0;
+          if (musicGainNode) musicGainNode.gain.value = 1.0;
           bgAudios.forEach(a => { a.volume = 1.0; });
         }
       }
@@ -1311,8 +1472,9 @@
         modalPercentage.innerText = `${progressPercent}%`;
       }
 
-      // Check if slideshow is complete
-      if (slideshowTime >= totalDuration) {
+      // Check if slideshow is complete (allow End Card video to finish its final frames cleanly)
+      const endCardFinished = endScreenVideoError || !endScreenVideoLoaded || endScreenVideo.ended || slideshowTime >= (totalDuration + 350);
+      if (slideshowTime >= totalDuration && endCardFinished) {
         pauseSlideshow();
         if (mediaRecorder && (mediaRecorder.state === 'recording' || mediaRecorder.state === 'paused')) {
           mediaRecorder.stop();
@@ -1403,6 +1565,106 @@
       });
     }
 
+    // Synchronize playback state of the animated MP4 End Card based on current slideshowTime
+    function syncEndScreenVideoPlayback(time, totalImageTime, endSlideDuration) {
+      if (!endScreenVideo || endScreenVideoError) return;
+
+      if (time >= totalImageTime) {
+        const targetSec = Math.max(0, (time - totalImageTime) / 1000);
+        if (isPlaying) {
+          endScreenVideo.muted = false;
+          if (endScreenVideo.paused && !endScreenVideo.ended && time < (totalImageTime + endSlideDuration)) {
+            if (Math.abs(endScreenVideo.currentTime - targetSec) > 0.25) {
+              try {
+                endScreenVideo.currentTime = Math.min(endScreenVideo.duration || Infinity, targetSec);
+              } catch (e) {}
+            }
+            endScreenVideo.play().catch(() => {
+              endScreenVideo.muted = true;
+              endScreenVideo.play().catch(() => {});
+            });
+          }
+        } else {
+          if (!endScreenVideo.paused) endScreenVideo.pause();
+        }
+      } else {
+        if (!endScreenVideo.paused) endScreenVideo.pause();
+        endScreenVideo.muted = true;
+        if (endScreenVideo.currentTime > 0.05) {
+          try { endScreenVideo.currentTime = 0.001; } catch (e) {}
+        }
+      }
+    }
+
+    // Draw the animated MP4 End Card, fitting both Landscape (4:3) and Portrait (9:16) with seamless studio backdrop extension
+    function drawEndCardVideo(ctx, video, alpha) {
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      const inset = 2;
+      const srcY = inset;
+      const srcH = Math.max(1, vh - inset * 2);
+      const vidAspect = vw / srcH;
+      const canvasAspect = V_WIDTH / V_HEIGHT;
+
+      // Contain-fit so the full horizontal "WILLIAM H CHAN STUDIO" animation is never clipped in Portrait or Landscape
+      let drawW, drawH;
+      if (vidAspect > canvasAspect) {
+        drawW = V_WIDTH;
+        drawH = V_WIDTH / vidAspect;
+      } else {
+        drawH = V_HEIGHT;
+        drawW = V_HEIGHT * vidAspect;
+      }
+
+      const drawX = Math.round((V_WIDTH - drawW) / 2);
+      const drawY = Math.round((V_HEIGHT - drawH) / 2);
+      const targetW = Math.round(drawW);
+      const targetH = Math.round(drawH);
+
+      ctx.save();
+      ctx.globalAlpha = 1.0;
+
+      // Studio light-gray base fill
+      ctx.fillStyle = '#e5e5e5';
+      ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+
+      // Seamlessly extend exact 1px top & bottom edge rows for taller canvases (4:3 Landscape and 9:16 Portrait)
+      if (drawY > 0) {
+        const topH = drawY;
+        const botY = drawY + targetH;
+        const botH = V_HEIGHT - botY;
+
+        if (endScreenTopStrip && endScreenBottomStrip) {
+          ctx.drawImage(endScreenTopStrip, 0, 0, endScreenTopStrip.width, 1, 0, 0, V_WIDTH, topH + 1);
+          ctx.drawImage(endScreenBottomStrip, 0, 0, endScreenBottomStrip.width, 1, 0, botY - 1, V_WIDTH, botH + 1);
+        } else {
+          ctx.drawImage(video, 0, srcY, vw, 1, 0, 0, V_WIDTH, topH + 1);
+          ctx.drawImage(video, 0, Math.max(0, vh - inset - 1), vw, 1, 0, botY - 1, V_WIDTH, botH + 1);
+        }
+      }
+
+      // Seamlessly extend left and right studio backdrop if canvas is ever wider than 16:9
+      if (drawX > 0) {
+        const leftW = drawX;
+        const rightX = drawX + targetW;
+        const rightW = V_WIDTH - rightX;
+        ctx.drawImage(video, inset, srcY, 1, srcH, 0, 0, leftW + 1, V_HEIGHT);
+        ctx.drawImage(video, Math.max(0, vw - inset - 1), srcY, 1, srcH, rightX - 1, 0, rightW + 1, V_HEIGHT);
+      }
+
+      // Draw crisp centered End Card video frame (edge rows match the extended strips pixel-for-pixel)
+      ctx.drawImage(video, 0, srcY, vw, srcH, drawX, drawY, targetW, targetH);
+
+      // Smooth fade-in from #09090b as a single unified layer (prevents any seam during alpha transition)
+      if (alpha < 1.0) {
+        ctx.fillStyle = '#09090b';
+        ctx.globalAlpha = Math.max(0, 1.0 - alpha);
+        ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
+      }
+
+      ctx.restore();
+    }
+
     // Render a single frame to the canvas
     function drawFrame(time) {
       // Clear with dark solid background
@@ -1414,123 +1676,115 @@
 
       const timeline = getSlideTimeline();
       const totalImageTime = timeline[N - 1].end;
+      const endSlideDuration = getEndSlideDuration();
 
       syncVideoSlidesPlayback(time, timeline);
+      syncEndScreenVideoPlayback(time, totalImageTime, endSlideDuration);
 
       if (time >= totalImageTime) {
         // --- DRAW END SLIDE ---
         const endElapsed = time - totalImageTime;
         const alpha = Math.min(1.0, endElapsed / TRANSITION_DURATION);
 
-        // Solid dark background for logo screen
+        // Solid dark base matching the end of the last-slide fade-out
         ctx.fillStyle = '#09090b';
         ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
 
-        // Cross-fade: Draw last slide fading out
-        if (endElapsed < TRANSITION_DURATION) {
-          const lastImg = loadedImages[N - 1];
-          const lastScale = getSlideScale(N - 1, time, timeline);
-          if (lastImg) {
-            drawImageSlide(ctx, lastImg, lastScale, 1.0 - alpha);
-          }
-        }
+        const hasEndVideo = !endScreenVideoError && endScreenVideo && endScreenVideo.readyState >= 2 && endScreenVideo.videoWidth > 0;
 
-        // Draw end screen contents
-        ctx.save();
-        ctx.globalAlpha = alpha;
-
-        const hasEndScreen = endScreenImage.complete && endScreenImage.naturalWidth > 0;
-
-        if (hasEndScreen) {
-          // Subtle pulsing zoom for end screen artwork
-          const pulseScale = 1.0 + 0.02 * Math.sin(endElapsed * 0.002);
-          const imgW = endScreenImage.naturalWidth;
-          const imgH = endScreenImage.naturalHeight;
-          const imgAspect = imgW / imgH;
-
-          // Fit comfortably within canvas bounds
-          const maxW = V_WIDTH * 0.86;
-          const maxH = V_HEIGHT * 0.86;
-
-          let targetW, targetH;
-          if (maxW / maxH > imgAspect) {
-            targetH = maxH;
-            targetW = targetH * imgAspect;
-          } else {
-            targetW = maxW;
-            targetH = targetW / imgAspect;
-          }
-
-          const drawW = targetW * pulseScale;
-          const drawH = targetH * pulseScale;
-          const drawX = (V_WIDTH - drawW) / 2;
-          const drawY = (V_HEIGHT - drawH) / 2;
-          const cornerRadius = Math.floor(16 * (V_WIDTH / 1440));
-
-          // Soft drop shadow
-          ctx.save();
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-          ctx.shadowBlur = Math.floor(30 * (V_WIDTH / 1440));
-          ctx.shadowOffsetX = 0;
-          ctx.shadowOffsetY = Math.floor(8 * (V_HEIGHT / 1080));
-
-          // Rounded card clip
-          ctx.beginPath();
-          ctx.roundRect(drawX, drawY, drawW, drawH, cornerRadius);
-          ctx.clip();
-
-          // Draw end screen image
-          ctx.drawImage(endScreenImage, drawX, drawY, drawW, drawH);
-          ctx.restore();
-
-          // Elegant subtle border outline
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-          ctx.lineWidth = Math.max(1, Math.floor(2 * (V_WIDTH / 1440)));
-          ctx.beginPath();
-          ctx.roundRect(drawX, drawY, drawW, drawH, cornerRadius);
-          ctx.stroke();
+        if (hasEndVideo) {
+          captureEndCardEdgeStrips();
+          drawEndCardVideo(ctx, endScreenVideo, alpha);
         } else {
-          // Draw a beautiful fallback styled icon (pulsing circular badge with W)
-          const pulseScale = 1.0 + 0.03 * Math.sin(endElapsed * 0.002);
-          const baseRadius = Math.floor(V_WIDTH * 0.083); // 120px for 1440 width
-          const radius = baseRadius * pulseScale;
-          const logoY = V_HEIGHT / 2 - Math.floor(V_HEIGHT * 0.074); // -80px for 1080 height
+          // Fallback to static image or styled badge only if wh3EndCard.mp4 fails to load
+          ctx.save();
+          ctx.globalAlpha = alpha;
 
-          ctx.beginPath();
-          ctx.arc(V_WIDTH / 2, logoY, radius, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(30, 58, 138, 0.3)'; // blue-900/30
-          ctx.fill();
-          
-          ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)'; // blue-500/50
-          ctx.lineWidth = 4;
-          ctx.stroke();
-          
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = '#60a5fa'; // blue-400
-          ctx.font = `bold ${Math.floor(80 * (V_WIDTH / 1440) * pulseScale)}px sans-serif`;
-          ctx.fillText('W', V_WIDTH / 2, logoY);
+          const hasEndScreen = endScreenImage.complete && endScreenImage.naturalWidth > 0;
 
-          // Draw ending texts for fallback
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-          ctx.shadowBlur = 8;
-          ctx.shadowOffsetY = 2;
+          if (hasEndScreen) {
+            const pulseScale = 1.0 + 0.02 * Math.sin(endElapsed * 0.002);
+            const imgW = endScreenImage.naturalWidth;
+            const imgH = endScreenImage.naturalHeight;
+            const imgAspect = imgW / imgH;
 
-          const endTitleFontSize = Math.floor(V_WIDTH * 0.025); // 36px for 1440 width
-          const endSubFontSize = Math.floor(V_WIDTH * 0.014); // 20px for 1440 width
+            const maxW = V_WIDTH * 0.86;
+            const maxH = V_HEIGHT * 0.86;
 
-          ctx.fillStyle = '#f4f4f5'; // zinc-100
-          ctx.font = `bold ${endTitleFontSize}px sans-serif`;
-          ctx.fillText('William H. Chan Studio', V_WIDTH / 2, V_HEIGHT / 2 + Math.floor(V_HEIGHT * 0.092));
+            let targetW, targetH;
+            if (maxW / maxH > imgAspect) {
+              targetH = maxH;
+              targetW = targetH * imgAspect;
+            } else {
+              targetW = maxW;
+              targetH = targetW / imgAspect;
+            }
 
-          ctx.fillStyle = '#a1a1aa'; // zinc-400
-          ctx.font = `${endSubFontSize}px sans-serif`;
-          ctx.fillText('Explore. Learn. Discover.', V_WIDTH / 2, V_HEIGHT / 2 + Math.floor(V_HEIGHT * 0.148));
+            const drawW = targetW * pulseScale;
+            const drawH = targetH * pulseScale;
+            const drawX = (V_WIDTH - drawW) / 2;
+            const drawY = (V_HEIGHT - drawH) / 2;
+            const cornerRadius = Math.floor(16 * (V_WIDTH / 1440));
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = Math.floor(30 * (V_WIDTH / 1440));
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = Math.floor(8 * (V_HEIGHT / 1080));
+
+            ctx.beginPath();
+            ctx.roundRect(drawX, drawY, drawW, drawH, cornerRadius);
+            ctx.clip();
+
+            ctx.drawImage(endScreenImage, drawX, drawY, drawW, drawH);
+            ctx.restore();
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.lineWidth = Math.max(1, Math.floor(2 * (V_WIDTH / 1440)));
+            ctx.beginPath();
+            ctx.roundRect(drawX, drawY, drawW, drawH, cornerRadius);
+            ctx.stroke();
+          } else {
+            const pulseScale = 1.0 + 0.03 * Math.sin(endElapsed * 0.002);
+            const baseRadius = Math.floor(V_WIDTH * 0.083);
+            const radius = baseRadius * pulseScale;
+            const logoY = V_HEIGHT / 2 - Math.floor(V_HEIGHT * 0.074);
+
+            ctx.beginPath();
+            ctx.arc(V_WIDTH / 2, logoY, radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(30, 58, 138, 0.3)';
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#60a5fa';
+            ctx.font = `bold ${Math.floor(80 * (V_WIDTH / 1440) * pulseScale)}px sans-serif`;
+            ctx.fillText('W', V_WIDTH / 2, logoY);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 2;
+
+            const endTitleFontSize = Math.floor(V_WIDTH * 0.025);
+            const endSubFontSize = Math.floor(V_WIDTH * 0.014);
+
+            ctx.fillStyle = '#f4f4f5';
+            ctx.font = `bold ${endTitleFontSize}px sans-serif`;
+            ctx.fillText('William H. Chan Studio', V_WIDTH / 2, V_HEIGHT / 2 + Math.floor(V_HEIGHT * 0.092));
+
+            ctx.fillStyle = '#a1a1aa';
+            ctx.font = `${endSubFontSize}px sans-serif`;
+            ctx.fillText('Explore. Learn. Discover.', V_WIDTH / 2, V_HEIGHT / 2 + Math.floor(V_HEIGHT * 0.148));
+          }
+
+          ctx.restore();
         }
-
-        ctx.restore();
       } else {
         // --- DRAW IMAGE & MP4 SLIDES ---
         let currSlide = timeline[timeline.length - 1];

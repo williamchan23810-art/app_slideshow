@@ -6,7 +6,7 @@ const PORT = 3001;
 const CONFIG_PATH = path.join(__dirname, 'config.json');
 
 let appConfig = {
-  maxMusicTracks: 4,
+  maxMusicTracks: 5,
   allowMp4InPictures: true,
   cachePreviousProductions: false,
   autoPurgeProductionCache: true,
@@ -114,19 +114,64 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-  fs.readFile(filePath, (error, content) => {
-    if (error) {
-      if (error.code === 'ENOENT') {
+  fs.stat(filePath, (statErr, stats) => {
+    if (statErr) {
+      if (statErr.code === 'ENOENT') {
         res.writeHead(404, { 'Content-Type': 'text/html', ...NO_CACHE_HEADERS });
         res.end('<h1>404 Not Found</h1>', 'utf-8');
       } else {
         res.writeHead(500, NO_CACHE_HEADERS);
-        res.end(`Server Error: ${error.code}`);
+        res.end(`Server Error: ${statErr.code}`);
       }
-    } else {
-      res.writeHead(200, { 'Content-Type': contentType, ...NO_CACHE_HEADERS });
-      res.end(content);
+      return;
     }
+
+    if (!stats.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/html', ...NO_CACHE_HEADERS });
+      res.end('<h1>404 Not Found</h1>', 'utf-8');
+      return;
+    }
+
+    const totalSize = stats.size;
+    const rangeHeader = req.headers.range;
+
+    if (rangeHeader) {
+      const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+      if (match) {
+        let start = match[1] ? parseInt(match[1], 10) : 0;
+        let end = match[2] ? parseInt(match[2], 10) : totalSize - 1;
+        if (!match[1] && match[2]) {
+          // Suffix range: bytes=-N
+          const suffixLen = parseInt(match[2], 10);
+          start = Math.max(0, totalSize - suffixLen);
+          end = totalSize - 1;
+        }
+        if (isNaN(start) || isNaN(end) || start > end || start >= totalSize) {
+          res.writeHead(416, { 'Content-Range': `bytes */${totalSize}`, ...NO_CACHE_HEADERS });
+          res.end();
+          return;
+        }
+        end = Math.min(end, totalSize - 1);
+        const chunkSize = (end - start) + 1;
+        res.writeHead(206, {
+          'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': chunkSize,
+          'Content-Type': contentType,
+          ...NO_CACHE_HEADERS
+        });
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+    }
+
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': totalSize,
+      'Accept-Ranges': 'bytes',
+      ...NO_CACHE_HEADERS
+    });
+    fs.createReadStream(filePath).pipe(res);
   });
 });
 
