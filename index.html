@@ -360,6 +360,8 @@
     let loadedImages = [];   // Array of HTMLImageElement or HTMLVideoElement slides
     let endScreenImage = new Image();
     let endScreenLoaded = false;
+    let brandingIconImage = new Image();
+    let brandingIconLoaded = false;
     const originalEmptyStateHTML = emptyState.innerHTML;
 
     // Animated MP4 End Card (replaces static endscreen.jpg; adapts seamlessly to Landscape 4:3 & Portrait 9:16)
@@ -428,6 +430,16 @@
     endScreenImage.onload = () => { endScreenLoaded = true; };
     endScreenImage.onerror = () => { endScreenLoaded = false; };
     endScreenImage.src = 'endscreen.jpg';
+
+    // Branding icon displayed on the right side when showing Portrait photos/videos in Landscape mode
+    brandingIconImage.onload = () => {
+      brandingIconLoaded = true;
+      if (loadedImages.length > 0 && !isPlaying) {
+        drawFrame(slideshowTime);
+      }
+    };
+    brandingIconImage.onerror = () => { brandingIconLoaded = false; };
+    brandingIconImage.src = 'branding-icon.png';
 
     // Background Audio Variables (Supports up to 5 tracks with continuous sequential looping)
     let musicTracks = []; // Array of { file: File, url: string, name: string }
@@ -1501,21 +1513,21 @@
       return 0.95 + 0.08 * progress;
     }
 
-    // Helper to draw an image or MP4 video slide centered and scaled
-    function drawImageSlide(ctx, media, scale, alpha) {
-      if (!media) return;
+    // Compute slide layout geometry (places Portrait photos/videos on the Left with Branding Panel on the Right when in Landscape mode)
+    function getSlideLayout(media) {
+      if (!media) return null;
       const isVideo = Boolean(media._isVideoSlide);
       const mediaW = isVideo ? (media.videoWidth || V_WIDTH) : (media.naturalWidth || media.width || V_WIDTH);
       const mediaH = isVideo ? (media.videoHeight || V_HEIGHT) : (media.naturalHeight || media.height || V_HEIGHT);
-      if (!mediaW || !mediaH) return;
-
-      ctx.save();
-      ctx.globalAlpha = alpha;
+      if (!mediaW || !mediaH) return null;
 
       const canvasRatio = V_WIDTH / V_HEIGHT;
       const imgRatio = mediaW / mediaH;
-      let drawWidth, drawHeight;
+      const isLandscapeCanvas = V_WIDTH > V_HEIGHT;
+      const isPortraitMedia = mediaH > mediaW;
+      const usePortraitInLandscape = isLandscapeCanvas && isPortraitMedia;
 
+      let drawWidth, drawHeight;
       if (imgRatio > canvasRatio) {
         drawWidth = V_WIDTH;
         drawHeight = V_WIDTH / imgRatio;
@@ -1524,10 +1536,118 @@
         drawWidth = V_HEIGHT * imgRatio;
       }
 
-      // Center scale and draw
-      ctx.translate(V_WIDTH / 2, V_HEIGHT / 2);
-      ctx.scale(scale, scale);
-      ctx.drawImage(media, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+      if (usePortraitInLandscape) {
+        const slotWidth = Math.min(V_WIDTH, Math.round(drawWidth));
+        const rightX = slotWidth;
+        const rightW = Math.max(0, V_WIDTH - slotWidth);
+        return {
+          isVideo,
+          mediaW,
+          mediaH,
+          drawWidth: slotWidth,
+          drawHeight: V_HEIGHT,
+          usePortraitInLandscape: true,
+          rightX,
+          rightW,
+          centerX: slotWidth / 2,
+          centerY: V_HEIGHT / 2
+        };
+      }
+
+      return {
+        isVideo,
+        mediaW,
+        mediaH,
+        drawWidth,
+        drawHeight,
+        usePortraitInLandscape: false,
+        rightX: V_WIDTH,
+        rightW: 0,
+        centerX: V_WIDTH / 2,
+        centerY: V_HEIGHT / 2
+      };
+    }
+
+    // Helper to draw an image or MP4 video slide (Left + Right Branding Icon for Portrait media in Landscape mode; centered otherwise)
+    function drawImageSlide(ctx, media, scale, alpha) {
+      const layout = getSlideLayout(media);
+      if (!layout) return;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      if (layout.usePortraitInLandscape) {
+        // 1. Draw Portrait photo/video flush on the Left side, cleanly clipped to its slot
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, layout.drawWidth, V_HEIGHT);
+        ctx.clip();
+
+        // Start flush at 1.00 and gently zoom up to 1.08 for images so there is never an empty black border on the left
+        const effectiveScale = layout.isVideo ? 1.0 : Math.max(1.0, scale + 0.05);
+        ctx.translate(layout.centerX, layout.centerY);
+        ctx.scale(effectiveScale, effectiveScale);
+        ctx.drawImage(media, -layout.drawWidth / 2, -layout.drawHeight / 2, layout.drawWidth, layout.drawHeight);
+        ctx.restore();
+
+        // 2. Draw studio branding panel with branding-icon.png centered on the Right side
+        if (layout.rightW > 0) {
+          const rx = layout.rightX;
+          const rw = layout.rightW;
+          const rCenterX = rx + rw / 2;
+          const rCenterY = V_HEIGHT / 2;
+
+          // Subtle dark studio radial backdrop (also ensures clean cross-dissolve over landscape slides)
+          const bgGrad = ctx.createRadialGradient(
+            rCenterX, rCenterY, Math.min(rw, V_HEIGHT) * 0.05,
+            rCenterX, rCenterY, Math.max(rw, V_HEIGHT) * 0.72
+          );
+          bgGrad.addColorStop(0, '#141720');
+          bgGrad.addColorStop(0.6, '#090a0f');
+          bgGrad.addColorStop(1, '#000000');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(rx, 0, rw, V_HEIGHT);
+
+          // Delicate 1px divider between portrait photo and branding panel
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.fillRect(rx, 0, 1, V_HEIGHT);
+
+          // Centered branding icon on the right side
+          if (brandingIconImage && brandingIconImage.complete && brandingIconImage.naturalWidth > 0) {
+            const iconW = brandingIconImage.naturalWidth;
+            const iconH = brandingIconImage.naturalHeight;
+            const iconAspect = iconW / iconH;
+
+            const maxIconW = Math.min(rw * 0.84, 620);
+            const maxIconH = V_HEIGHT * 0.22;
+
+            let targetW = maxIconW;
+            let targetH = targetW / iconAspect;
+            if (targetH > maxIconH) {
+              targetH = maxIconH;
+              targetW = targetH * iconAspect;
+            }
+
+            const iconX = rCenterX - targetW / 2;
+            const iconY = rCenterY - targetH / 2;
+
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.shadowColor = 'rgba(255, 255, 255, 0.14)';
+            ctx.shadowBlur = 18;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.drawImage(brandingIconImage, iconX, iconY, targetW, targetH);
+            ctx.restore();
+          }
+        }
+      } else {
+        // Default centered scale and draw (Landscape media in Landscape mode, or any media in Portrait 9:16 mode)
+        ctx.translate(V_WIDTH / 2, V_HEIGHT / 2);
+        ctx.scale(scale, scale);
+        ctx.drawImage(media, -layout.drawWidth / 2, -layout.drawHeight / 2, layout.drawWidth, layout.drawHeight);
+      }
 
       ctx.restore();
     }
@@ -1837,6 +1957,25 @@
             textAlpha = Math.max(0, 1 - (time - (2 * FRAME_DURATION - TRANSITION_DURATION)) / TRANSITION_DURATION);
           }
 
+          // Keep title cleanly centered over the active photo (smoothly interpolating across Portrait-Left <-> Landscape transitions so it never overlaps the right branding icon)
+          const currLayout = getSlideLayout(imgCurr);
+          const currTitleCX = (currLayout && currLayout.usePortraitInLandscape) ? currLayout.centerX : (V_WIDTH / 2);
+          const currTitleMaxW = (currLayout && currLayout.usePortraitInLandscape) ? (currLayout.drawWidth * 0.88) : (V_WIDTH * 0.90);
+
+          let titleCenterX = currTitleCX;
+          let titleMaxWidth = currTitleMaxW;
+          if (t_slide >= (currDuration - TRANSITION_DURATION)) {
+            const nextIdx = idx + 1;
+            if (nextIdx < N) {
+              const progress = (t_slide - (currDuration - TRANSITION_DURATION)) / TRANSITION_DURATION;
+              const nextLayout = getSlideLayout(loadedImages[nextIdx]);
+              const nextTitleCX = (nextLayout && nextLayout.usePortraitInLandscape) ? nextLayout.centerX : (V_WIDTH / 2);
+              const nextTitleMaxW = (nextLayout && nextLayout.usePortraitInLandscape) ? (nextLayout.drawWidth * 0.88) : (V_WIDTH * 0.90);
+              titleCenterX = currTitleCX + (nextTitleCX - currTitleCX) * progress;
+              titleMaxWidth = currTitleMaxW + (nextTitleMaxW - currTitleMaxW) * progress;
+            }
+          }
+
           ctx.save();
           ctx.globalAlpha = textAlpha;
           ctx.textAlign = 'center';
@@ -1861,12 +2000,24 @@
           if ('letterSpacing' in ctx) {
             ctx.letterSpacing = `${Math.floor(titleFontSize * 0.11)}px`; // Letter-spacing
           }
+
+          // Auto-fit font size when centered inside a narrower portrait photo slot so text never spills into the branding panel
+          if (lines.length > 0 && titleMaxWidth > 0) {
+            const widestLine = Math.max(...lines.map(lineText => ctx.measureText(lineText.toUpperCase()).width));
+            if (widestLine > titleMaxWidth) {
+              titleFontSize = Math.max(24, Math.floor(titleFontSize * (titleMaxWidth / widestLine)));
+              ctx.font = `bold ${titleFontSize}px sans-serif`;
+              if ('letterSpacing' in ctx) {
+                ctx.letterSpacing = `${Math.floor(titleFontSize * 0.11)}px`;
+              }
+            }
+          }
           
           const lineHeight = titleFontSize * 1.28;
           const startY = V_HEIGHT / 2 - ((lines.length - 1) * lineHeight) / 2;
           
           lines.forEach((lineText, lineIdx) => {
-            ctx.fillText(lineText.toUpperCase(), V_WIDTH / 2, startY + lineIdx * lineHeight);
+            ctx.fillText(lineText.toUpperCase(), titleCenterX, startY + lineIdx * lineHeight);
           });
 
           // White underline divider (placed below the last line)
@@ -1877,7 +2028,7 @@
           ctx.shadowColor = 'transparent';
           ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
           ctx.beginPath();
-          ctx.roundRect(V_WIDTH / 2 - dividerWidth / 2, V_HEIGHT / 2 + dividerOffset, dividerWidth, dividerThickness, 2);
+          ctx.roundRect(titleCenterX - dividerWidth / 2, V_HEIGHT / 2 + dividerOffset, dividerWidth, dividerThickness, 2);
           ctx.fill();
 
           ctx.restore();
