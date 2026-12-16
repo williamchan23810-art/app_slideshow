@@ -136,7 +136,19 @@
         </button>
         <input type="file" id="image-loader" multiple accept="image/*,video/mp4,.mp4" class="hidden" />
 
-        <!-- Step 3: Music (Dropdown select + Up to 5 Track slots) -->
+        <!-- Pictures Counter & Estimated Slideshow Time (Excl. End Card) -->
+        <div id="pictures-info-bar" class="hidden flex-col gap-1 px-2.5 py-2 rounded border border-zinc-700/80 bg-zinc-950/80 text-[11px] select-none">
+          <div class="flex items-center justify-between">
+            <span class="text-zinc-400">Picture</span>
+            <span id="sidebar-picture-counter" class="text-emerald-400 font-mono font-semibold">0 / 0</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-zinc-400">Est. Time <span class="text-zinc-500">(no end-card)</span></span>
+            <span id="sidebar-est-duration" class="text-amber-400 font-mono font-semibold">0:00</span>
+          </div>
+        </div>
+
+        <!-- Step 3: Music (Dropdown select + Up to 8 Track slots) -->
         <div id="step-3-container" class="flex flex-col justify-center p-2 rounded border border-blue-500 bg-zinc-950/60 text-left transition-all duration-300">
           <select id="music-select" disabled class="w-full bg-transparent text-sm step-inactive focus:outline-none cursor-pointer">
             <option value="none" selected>3. Music (No Music) 🎵</option>
@@ -144,47 +156,84 @@
           </select>
           <input type="file" id="audio-loader" multiple accept="audio/*,video/mp4,.mp4,.m4a" class="hidden" />
           
-          <!-- Loaded Music Status & Remove Buttons (Up to 5 Tracks) -->
+          <!-- Loaded Music Status & Remove Buttons (Up to 8 Tracks) -->
           <div id="music-status-container" class="hidden flex-col gap-1 mt-1.5 select-none">
             <!-- Track 1 Item -->
-            <div id="track-1-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
-              <div class="flex items-center gap-1.5 truncate max-w-[190px]">
+            <div id="track-1-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
                 <span class="text-zinc-400 font-mono text-[10px] shrink-0">1.</span>
                 <span id="track-1-name" class="text-emerald-400 font-semibold truncate"></span>
               </div>
+              <span id="track-1-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
               <button type="button" id="btn-remove-track-1" title="Remove Track 1" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
             </div>
             <!-- Track 2 Item -->
-            <div id="track-2-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
-              <div class="flex items-center gap-1.5 truncate max-w-[190px]">
+            <div id="track-2-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
                 <span class="text-zinc-400 font-mono text-[10px] shrink-0">2.</span>
                 <span id="track-2-name" class="text-emerald-400 font-semibold truncate"></span>
               </div>
+              <span id="track-2-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
               <button type="button" id="btn-remove-track-2" title="Remove Track 2" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
             </div>
             <!-- Track 3 Item -->
-            <div id="track-3-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
-              <div class="flex items-center gap-1.5 truncate max-w-[190px]">
+            <div id="track-3-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
                 <span class="text-zinc-400 font-mono text-[10px] shrink-0">3.</span>
                 <span id="track-3-name" class="text-emerald-400 font-semibold truncate"></span>
               </div>
+              <span id="track-3-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
               <button type="button" id="btn-remove-track-3" title="Remove Track 3" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
             </div>
             <!-- Track 4 Item -->
-            <div id="track-4-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
-              <div class="flex items-center gap-1.5 truncate max-w-[190px]">
+            <div id="track-4-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
                 <span class="text-zinc-400 font-mono text-[10px] shrink-0">4.</span>
                 <span id="track-4-name" class="text-emerald-400 font-semibold truncate"></span>
               </div>
+              <span id="track-4-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
               <button type="button" id="btn-remove-track-4" title="Remove Track 4" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
             </div>
             <!-- Track 5 Item -->
-            <div id="track-5-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs">
-              <div class="flex items-center gap-1.5 truncate max-w-[190px]">
+            <div id="track-5-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
                 <span class="text-zinc-400 font-mono text-[10px] shrink-0">5.</span>
                 <span id="track-5-name" class="text-emerald-400 font-semibold truncate"></span>
               </div>
+              <span id="track-5-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
               <button type="button" id="btn-remove-track-5" title="Remove Track 5" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
+            </div>
+            <!-- Track 6 Item -->
+            <div id="track-6-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
+                <span class="text-zinc-400 font-mono text-[10px] shrink-0">6.</span>
+                <span id="track-6-name" class="text-emerald-400 font-semibold truncate"></span>
+              </div>
+              <span id="track-6-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
+              <button type="button" id="btn-remove-track-6" title="Remove Track 6" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
+            </div>
+            <!-- Track 7 Item -->
+            <div id="track-7-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
+                <span class="text-zinc-400 font-mono text-[10px] shrink-0">7.</span>
+                <span id="track-7-name" class="text-emerald-400 font-semibold truncate"></span>
+              </div>
+              <span id="track-7-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
+              <button type="button" id="btn-remove-track-7" title="Remove Track 7" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
+            </div>
+            <!-- Track 8 Item -->
+            <div id="track-8-item" class="hidden items-center justify-between bg-zinc-900 border border-zinc-800 px-2 py-1 rounded text-xs gap-1">
+              <div class="flex items-center gap-1.5 truncate min-w-0 flex-1">
+                <span class="text-zinc-400 font-mono text-[10px] shrink-0">8.</span>
+                <span id="track-8-name" class="text-emerald-400 font-semibold truncate"></span>
+              </div>
+              <span id="track-8-duration" class="text-zinc-400 font-mono text-[10px] shrink-0"></span>
+              <button type="button" id="btn-remove-track-8" title="Remove Track 8" class="text-zinc-500 hover:text-red-400 font-bold text-sm leading-none focus:outline-none ml-1 shrink-0">×</button>
+            </div>
+            <!-- Total Music Time vs Slideshow Time Summary -->
+            <div id="music-total-duration-row" class="hidden items-center justify-between bg-zinc-950/90 border border-zinc-800/80 px-2 py-1 rounded text-[10px] mt-0.5">
+              <span class="text-zinc-400">Music Total</span>
+              <span id="music-total-duration-text" class="text-sky-400 font-mono font-semibold">0:00</span>
             </div>
           </div>
         </div>
@@ -236,6 +285,13 @@
     <!-- Active Slides Canvas -->
     <canvas id="slideshow-canvas" class="w-full h-full object-contain bg-black"></canvas>
 
+    <!-- Live Picture Counter & Timer Overlay (UI-only; not recorded onto exported video) -->
+    <div id="viewport-picture-counter" class="hidden absolute top-4 right-4 z-30 pointer-events-none select-none items-center gap-2.5 bg-zinc-950/80 backdrop-blur-md border border-zinc-700/80 rounded-full px-3.5 py-1.5 text-xs font-semibold text-zinc-100 shadow-lg">
+      <span id="viewport-counter-label" class="text-emerald-400 font-mono">Picture 1 / 1</span>
+      <span class="text-zinc-600">|</span>
+      <span id="viewport-time-label" class="text-amber-300 font-mono">0:00 / 0:04</span>
+    </div>
+
   </main>
 
   <!-- ================= RENDERING PROGRESS MODAL ================= -->
@@ -256,7 +312,7 @@
         <div id="modal-progress-bar" class="bg-blue-600 h-full rounded-full transition-all duration-100" style="width: 0%;"></div>
       </div>
       <div class="flex justify-between items-center text-xs mb-6">
-        <span class="text-zinc-500">Rendering Progress</span>
+        <span class="text-zinc-500">Rendering Progress <span id="modal-picture-counter" class="text-emerald-400 font-mono ml-1"></span></span>
         <span id="modal-percentage" class="font-semibold text-blue-400">0%</span>
       </div>
       
@@ -273,9 +329,9 @@
 
   <!-- ================= JAVASCRIPT LOGIC ================= -->
   <script>
-    // Application Configuration (Zero-Cache for Previous Productions, 5 Music Tracks, MP4 Support)
+    // Application Configuration (Zero-Cache for Previous Productions, 8 Music Tracks, MP4 Support)
     const APP_CONFIG = {
-      maxMusicTracks: 5,
+      maxMusicTracks: 8,
       allowMp4InPictures: true,
       cachePreviousProductions: false,
       autoPurgeProductionCache: true,
@@ -292,25 +348,20 @@
     const audioLoader = document.getElementById('audio-loader');
     const musicSelect = document.getElementById('music-select');
     const musicStatusContainer = document.getElementById('music-status-container');
-    const track1Item = document.getElementById('track-1-item');
-    const track2Item = document.getElementById('track-2-item');
-    const track3Item = document.getElementById('track-3-item');
-    const track4Item = document.getElementById('track-4-item');
-    const track5Item = document.getElementById('track-5-item');
-    const track1Name = document.getElementById('track-1-name');
-    const track2Name = document.getElementById('track-2-name');
-    const track3Name = document.getElementById('track-3-name');
-    const track4Name = document.getElementById('track-4-name');
-    const track5Name = document.getElementById('track-5-name');
-    const btnRemoveTrack1 = document.getElementById('btn-remove-track-1');
-    const btnRemoveTrack2 = document.getElementById('btn-remove-track-2');
-    const btnRemoveTrack3 = document.getElementById('btn-remove-track-3');
-    const btnRemoveTrack4 = document.getElementById('btn-remove-track-4');
-    const btnRemoveTrack5 = document.getElementById('btn-remove-track-5');
+    const musicTotalDurationRow = document.getElementById('music-total-duration-row');
+    const musicTotalDurationText = document.getElementById('music-total-duration-text');
 
-    const trackItems = [track1Item, track2Item, track3Item, track4Item, track5Item];
-    const trackNames = [track1Name, track2Name, track3Name, track4Name, track5Name];
-    const btnRemoveTracks = [btnRemoveTrack1, btnRemoveTrack2, btnRemoveTrack3, btnRemoveTrack4, btnRemoveTrack5];
+    const trackItems = Array.from({ length: MAX_MUSIC_TRACKS }, (_, i) => document.getElementById(`track-${i + 1}-item`));
+    const trackNames = Array.from({ length: MAX_MUSIC_TRACKS }, (_, i) => document.getElementById(`track-${i + 1}-name`));
+    const trackDurations = Array.from({ length: MAX_MUSIC_TRACKS }, (_, i) => document.getElementById(`track-${i + 1}-duration`));
+    const btnRemoveTracks = Array.from({ length: MAX_MUSIC_TRACKS }, (_, i) => document.getElementById(`btn-remove-track-${i + 1}`));
+
+    const picturesInfoBar = document.getElementById('pictures-info-bar');
+    const sidebarPictureCounter = document.getElementById('sidebar-picture-counter');
+    const sidebarEstDuration = document.getElementById('sidebar-est-duration');
+    const viewportPictureCounter = document.getElementById('viewport-picture-counter');
+    const viewportCounterLabel = document.getElementById('viewport-counter-label');
+    const viewportTimeLabel = document.getElementById('viewport-time-label');
 
     const canvas = document.getElementById('slideshow-canvas');
     const ctx = canvas.getContext('2d');
@@ -326,6 +377,7 @@
     const progressModal = document.getElementById('progress-modal');
     const modalProgressBar = document.getElementById('modal-progress-bar');
     const modalPercentage = document.getElementById('modal-percentage');
+    const modalPictureCounter = document.getElementById('modal-picture-counter');
 
     // Canvas Settings & Aspect Ratio Configuration
     const aspectRatios = {
@@ -441,8 +493,8 @@
     brandingIconImage.onerror = () => { brandingIconLoaded = false; };
     brandingIconImage.src = 'branding-icon.png';
 
-    // Background Audio Variables (Supports up to 5 tracks with continuous sequential looping)
-    let musicTracks = []; // Array of { file: File, url: string, name: string }
+    // Background Audio Variables (Supports up to 8 tracks with continuous sequential looping)
+    let musicTracks = []; // Array of { file: File, url: string, name: string, durationMs: number | null }
     let isAddingSecondTrack = false;
     let currentTrackIndex = 0; // 0 .. musicTracks.length - 1
 
@@ -456,6 +508,9 @@
     const bgAudio3 = bgAudios[2];
     const bgAudio4 = bgAudios[3];
     const bgAudio5 = bgAudios[4];
+    const bgAudio6 = bgAudios[5];
+    const bgAudio7 = bgAudios[6];
+    const bgAudio8 = bgAudios[7];
 
     let bgAudioCtx = null;
     let bgAudioSources = Array(MAX_MUSIC_TRACKS).fill(null);
@@ -464,8 +519,17 @@
     let musicGainNode = null;
     let endCardGainNode = null;
 
-    // Continuous looping logic across 1 to 5 tracks: Track 1 -> Track 2 -> ... -> Track N -> Track 1
+    // Continuous looping logic across 1 to 8 tracks: Track 1 -> Track 2 -> ... -> Track N -> Track 1
     bgAudios.forEach((audioEl, idx) => {
+      audioEl.addEventListener('loadedmetadata', () => {
+        if (idx < musicTracks.length && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          musicTracks[idx].durationMs = Math.round(audioEl.duration * 1000);
+          if (trackDurations[idx]) {
+            trackDurations[idx].innerText = formatDuration(musicTracks[idx].durationMs);
+          }
+          updateMusicDurationSummary();
+        }
+      });
       audioEl.onended = () => {
         if (!isPlaying || musicTracks.length === 0) return;
         currentTrackIndex = (idx + 1) % musicTracks.length;
@@ -492,6 +556,153 @@
     const FRAME_DURATION = 4000;            // 4 seconds per image slide
     const TRANSITION_DURATION = 800;        // 0.8 seconds cross-dissolve overlap
     const DEFAULT_END_SLIDE_DURATION = 10027; // Natural duration of wh3EndCard.mp4 (~10.03s)
+
+    let lastCounterRenderKey = '';
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.round(ms / 1000));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) {
+        return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateMusicDurationSummary() {
+      if (!musicTotalDurationRow || !musicTotalDurationText) return;
+      if (musicTracks.length === 0) {
+        musicTotalDurationRow.classList.add('hidden');
+        musicTotalDurationRow.classList.remove('flex');
+        return;
+      }
+
+      const knownTracks = musicTracks.filter(t => Number.isFinite(t.durationMs) && t.durationMs > 0);
+      if (knownTracks.length === 0) {
+        musicTotalDurationRow.classList.remove('hidden');
+        musicTotalDurationRow.classList.add('flex');
+        musicTotalDurationText.className = 'text-zinc-400 font-mono font-semibold';
+        musicTotalDurationText.innerText = 'Loading...';
+        return;
+      }
+
+      const totalMusicMs = knownTracks.reduce((sum, t) => sum + t.durationMs, 0);
+      const mediaMs = getTotalMediaDuration();
+      const formattedMusic = formatDuration(totalMusicMs);
+
+      musicTotalDurationRow.classList.remove('hidden');
+      musicTotalDurationRow.classList.add('flex');
+
+      if (mediaMs > 0 && knownTracks.length === musicTracks.length) {
+        const diffSec = Math.round((totalMusicMs - mediaMs) / 1000);
+        if (Math.abs(diffSec) <= 3) {
+          musicTotalDurationText.className = 'text-emerald-400 font-mono font-semibold';
+          musicTotalDurationText.innerText = `${formattedMusic} (Match)`;
+        } else if (diffSec < 0) {
+          musicTotalDurationText.className = 'text-amber-400 font-mono font-semibold';
+          musicTotalDurationText.innerText = `${formattedMusic} (-${formatDuration(-diffSec * 1000)})`;
+        } else {
+          musicTotalDurationText.className = 'text-sky-400 font-mono font-semibold';
+          musicTotalDurationText.innerText = `${formattedMusic} (+${formatDuration(diffSec * 1000)})`;
+        }
+      } else {
+        musicTotalDurationText.className = 'text-sky-400 font-mono font-semibold';
+        musicTotalDurationText.innerText = formattedMusic;
+      }
+    }
+
+    function updatePicturesInfoUI() {
+      const total = loadedImages.length;
+      if (total === 0) {
+        if (picturesInfoBar) {
+          picturesInfoBar.classList.add('hidden');
+          picturesInfoBar.classList.remove('flex');
+        }
+        if (viewportPictureCounter) {
+          viewportPictureCounter.classList.add('hidden');
+          viewportPictureCounter.classList.remove('flex');
+        }
+        if (modalPictureCounter) {
+          modalPictureCounter.innerText = '';
+        }
+        lastCounterRenderKey = '';
+        updateMusicDurationSummary();
+        return;
+      }
+
+      const totalMediaMs = getTotalMediaDuration();
+      if (picturesInfoBar) {
+        picturesInfoBar.classList.remove('hidden');
+        picturesInfoBar.classList.add('flex');
+      }
+      if (sidebarEstDuration) {
+        sidebarEstDuration.innerText = formatDuration(totalMediaMs);
+      }
+      if (viewportPictureCounter) {
+        viewportPictureCounter.classList.remove('hidden');
+        viewportPictureCounter.classList.add('flex');
+      }
+      updateMusicDurationSummary();
+    }
+
+    function updatePictureCounterUI(time, timeline, totalImageTime) {
+      const total = loadedImages.length;
+      if (total === 0) return;
+
+      const isEndCard = time >= totalImageTime;
+      let currentNum = total;
+      if (!isEndCard && timeline && timeline.length > 0) {
+        currentNum = timeline.length;
+        for (let i = 0; i < timeline.length; i++) {
+          if (time >= timeline[i].start && time < timeline[i].end) {
+            currentNum = i + 1;
+            break;
+          }
+        }
+      }
+
+      const clampedElapsedSec = Math.min(Math.round(totalImageTime / 1000), Math.max(0, Math.floor(time / 1000)));
+      const totalMediaSec = Math.round(totalImageTime / 1000);
+      const renderKey = `${currentNum}/${total}|${isEndCard ? 1 : 0}|${clampedElapsedSec}/${totalMediaSec}`;
+      if (renderKey === lastCounterRenderKey) return;
+      lastCounterRenderKey = renderKey;
+
+      const counterShort = isEndCard ? `End Card (${total} / ${total})` : `${currentNum} / ${total}`;
+      const counterHud = isEndCard ? `End Card • ${total} / ${total}` : `Picture ${currentNum} / ${total}`;
+      const timeHud = isEndCard
+        ? `End Card`
+        : `${formatDuration(clampedElapsedSec * 1000)} / ${formatDuration(totalImageTime)}`;
+
+      if (sidebarPictureCounter) {
+        sidebarPictureCounter.innerText = counterShort;
+      }
+      if (viewportCounterLabel) {
+        viewportCounterLabel.innerText = counterHud;
+      }
+      if (viewportTimeLabel) {
+        viewportTimeLabel.innerText = timeHud;
+      }
+      if (modalPictureCounter) {
+        modalPictureCounter.innerText = isEndCard ? `(End Card)` : `(Picture ${currentNum} / ${total})`;
+      }
+    }
+
+    function invalidateRecordedVideo() {
+      recordedChunks = [];
+      recordedVideoBlob = null;
+      if (recordedVideoUrl) {
+        try { URL.revokeObjectURL(recordedVideoUrl); } catch (e) {}
+        recordedVideoUrl = null;
+      }
+      btnSaveVideo.innerHTML = `
+        <span>6. Download MP4</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+        </svg>
+      `;
+      btnSaveVideo.className = "text-white text-sm font-semibold py-2.5 px-4 rounded transition-all flex items-center justify-between shadow w-full bg-transparent border border-blue-500 disabled-grey";
+    }
 
     function getEndSlideDuration() {
       if (!endScreenVideoError && endScreenVideo && Number.isFinite(endScreenVideo.duration) && endScreenVideo.duration > 0) {
@@ -599,6 +810,27 @@
       }
       updateNameLabelVisibility();
       updateStepValidation();
+
+      // Immediately reflect edited name on the live canvas (and invalidate stale finished export)
+      if (loadedImages.length > 0 && !isPlaying) {
+        if (recordedVideoUrl) {
+          invalidateRecordedVideo();
+          updateStepValidation();
+        }
+        const totalMediaMs = getTotalMediaDuration();
+        if (slideshowTime >= totalMediaMs) {
+          slideshowTime = 0;
+          lastTimestamp = 0;
+          bgAudios.forEach(a => { a.currentTime = 0; });
+          loadedImages.forEach(media => {
+            if (media && media._isVideoSlide) {
+              try { media.currentTime = 0; } catch (e) {}
+            }
+          });
+          currentTrackIndex = 0;
+        }
+        drawFrame(slideshowTime);
+      }
     });
     locationInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -704,7 +936,7 @@
       }
     }
 
-    // Custom local audio files upload handler (supports up to 5 tracks)
+    // Custom local audio files upload handler (supports up to 8 tracks)
     function handleCustomAudioUpload(event) {
       const files = Array.from(event.target.files);
       if (files.length === 0) {
@@ -713,21 +945,21 @@
       }
 
       if (isAddingSecondTrack) {
-        // Append selected tracks up to MAX_MUSIC_TRACKS (5)
+        // Append selected tracks up to MAX_MUSIC_TRACKS (8)
         const remainingSlots = Math.max(0, MAX_MUSIC_TRACKS - musicTracks.length);
         const filesToAppend = files.slice(0, remainingSlots);
         filesToAppend.forEach(file => {
           const url = URL.createObjectURL(file);
-          musicTracks.push({ file: file, url: url, name: file.name });
+          musicTracks.push({ file: file, url: url, name: file.name, durationMs: null });
         });
       } else {
-        // Replace current tracks with up to MAX_MUSIC_TRACKS (5) selected files
+        // Replace current tracks with up to MAX_MUSIC_TRACKS (8) selected files
         musicTracks.forEach(t => URL.revokeObjectURL(t.url));
         musicTracks = [];
         const filesToAdd = files.slice(0, MAX_MUSIC_TRACKS);
         filesToAdd.forEach(file => {
           const url = URL.createObjectURL(file);
-          musicTracks.push({ file: file, url: url, name: file.name });
+          musicTracks.push({ file: file, url: url, name: file.name, durationMs: null });
         });
       }
 
@@ -809,15 +1041,22 @@
             item.classList.add('flex');
             trackNames[idx].innerText = musicTracks[idx].name;
             trackNames[idx].title = musicTracks[idx].name;
+            if (trackDurations[idx]) {
+              const dur = musicTracks[idx].durationMs;
+              trackDurations[idx].innerText = (Number.isFinite(dur) && dur > 0) ? formatDuration(dur) : '...';
+            }
           } else {
             item.classList.add('hidden');
             item.classList.remove('flex');
             trackNames[idx].innerText = "";
             trackNames[idx].title = "";
+            if (trackDurations[idx]) {
+              trackDurations[idx].innerText = "";
+            }
           }
         });
 
-        const ordinals = ['1st', '2nd', '3rd', '4th', '5th'];
+        const ordinals = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
         const loopDesc = count === 1 ? '1 Track: Loop' : `${count} Tracks: Loop 1-${count}`;
         const addMoreOption = count < MAX_MUSIC_TRACKS
           ? `<option value="add-more">➕ Add ${ordinals[count]} Music Track... 📂</option>`
@@ -831,6 +1070,7 @@
         `;
         musicSelect.value = `loaded-${count}`;
       }
+      updateMusicDurationSummary();
     }
 
     // Compute per-slide start, end, and duration (supports 4s images and natural-duration MP4 videos)
@@ -942,6 +1182,9 @@
           video.onloadedmetadata = () => {
             if (Number.isFinite(video.duration) && video.duration > 0) {
               video._slideDuration = Math.max(TRANSITION_DURATION * 2, Math.round(video.duration * 1000));
+              if (loadedImages.length > 0 && emptyState.classList.contains('hidden')) {
+                updatePicturesInfoUI();
+              }
             }
             try {
               video.currentTime = 0.001;
@@ -977,8 +1220,10 @@
       emptyState.classList.add('hidden');
       updateVideoSlidesMuteState();
       updateStepValidation();
+      updatePicturesInfoUI();
       
-      // Draw initial slide frame
+      // Draw initial slide frame (also initializes Picture 1 / N counter)
+      lastCounterRenderKey = '';
       drawFrame(0);
       btnPlayPause.focus();
     }
@@ -1197,25 +1442,31 @@
       btnPlayPause.innerText = '5. Pause';
       btnPlayPause.className = "text-white text-sm font-semibold py-2.5 px-4 rounded transition-all w-full text-left bg-amber-600 hover:bg-amber-500 shadow";
 
-      // Disable inputs during active slideshow play/export
+      // Disable non-editable inputs during active slideshow play/export (Step 1 Name stays editable!)
       aspectRatioSelect.disabled = true;
       musicSelect.disabled = true;
-      locationInput.disabled = true;
+      locationInput.disabled = false;
       btnPictures.disabled = true;
       btnBack.disabled = true;
       btnBack.classList.add('opacity-50', 'pointer-events-none');
       btnReset.disabled = true;
 
-      // Mute other steps and highlight active Step 5 (Pause)
+      // Mute locked steps while keeping Step 1 (editable Name), Pictures Info Bar, and Step 5 (Pause) bright
       const step1 = document.getElementById('step-1-container');
       const step2 = btnPictures;
       const step3 = document.getElementById('step-3-container');
       const step4 = document.getElementById('step-4-container');
       const step6 = btnSaveVideo;
-      [step1, step2, step3, step4, step6].forEach(step => {
+      [step2, step3, step4, step6].forEach(step => {
         step.classList.remove('opacity-100', 'opacity-70');
         step.classList.add('opacity-40');
       });
+      step1.classList.remove('opacity-40', 'opacity-70');
+      step1.classList.add('opacity-100');
+      if (picturesInfoBar) {
+        picturesInfoBar.classList.remove('opacity-40', 'opacity-70');
+        picturesInfoBar.classList.add('opacity-100');
+      }
       btnPlayPause.classList.remove('opacity-40');
       btnPlayPause.classList.add('opacity-100');
 
@@ -1236,9 +1487,19 @@
       btnPlayPause.innerText = '5. Start';
       btnPlayPause.className = "text-white text-sm font-semibold py-2.5 px-4 rounded transition-all w-full text-left bg-transparent border border-blue-500 hover:bg-blue-500/10 disabled-grey shadow";
       
-      // Re-enable inputs
+      // Re-enable inputs and restore full step visibility
+      locationInput.disabled = false;
       btnBack.disabled = false;
       btnBack.classList.remove('opacity-50', 'pointer-events-none');
+      const step1 = document.getElementById('step-1-container');
+      const step2 = btnPictures;
+      const step3 = document.getElementById('step-3-container');
+      const step4 = document.getElementById('step-4-container');
+      const step6 = btnSaveVideo;
+      [step1, step2, step3, step4, step6].forEach(step => {
+        step.classList.remove('opacity-40', 'opacity-70');
+        step.classList.add('opacity-100');
+      });
       
       updateStepValidation();
 
@@ -1354,11 +1615,21 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, V_WIDTH, V_HEIGHT);
 
+      updatePicturesInfoUI();
       updateNameLabelVisibility();
       updateStepValidation();
     }
 
     function updateStepValidation() {
+      // Step 1 Name is always editable, even while slides are running
+      locationInput.disabled = false;
+
+      // While playing, do not unlock playback-locked controls or disable the active Pause button
+      if (isPlaying) {
+        btnPlayPause.removeAttribute('disabled');
+        return;
+      }
+
       const nameValue = locationInput.value.trim();
       const hasName = nameValue.length > 0;
       const hasImages = loadedImages.length > 0;
@@ -1798,6 +2069,7 @@
       const totalImageTime = timeline[N - 1].end;
       const endSlideDuration = getEndSlideDuration();
 
+      updatePictureCounterUI(time, timeline, totalImageTime);
       syncVideoSlidesPlayback(time, timeline);
       syncEndScreenVideoPlayback(time, totalImageTime, endSlideDuration);
 

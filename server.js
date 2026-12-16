@@ -6,7 +6,7 @@ const PORT = 3001;
 const CONFIG_PATH = path.join(__dirname, 'config.json');
 
 let appConfig = {
-  maxMusicTracks: 5,
+  maxMusicTracks: 8,
   allowMp4InPictures: true,
   cachePreviousProductions: false,
   autoPurgeProductionCache: true,
